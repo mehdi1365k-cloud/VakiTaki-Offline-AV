@@ -1,3 +1,4 @@
+
 name: Build VakiTaki APK
 
 on:
@@ -46,7 +47,7 @@ jobs:
           unzip -q gradle-8.13-bin.zip
           echo "$GITHUB_WORKSPACE/gradle-8.13/bin" >> "$GITHUB_PATH"
 
-      - name: Replace Aliyun repositories
+      - name: Fix Maven repositories and WebRTC dependency
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           python3 - <<'PY'
@@ -58,20 +59,19 @@ jobs:
               "https://maven.aliyun.com/repository/public": "https://repo.maven.apache.org/maven2",
               "https://maven.aliyun.com/repository/gradle-plugin": "https://plugins.gradle.org/m2",
               "https://maven.aliyun.com/nexus/content/groups/public": "https://repo.maven.apache.org/maven2",
+              "org.webrtc:google-webrtc:1.0.32006": "com.infobip:google-webrtc:1.0.0035529",
           }
 
           for p in Path(".").rglob("*"):
               if p.is_file() and (p.name.endswith(".gradle") or p.name.endswith(".gradle.kts")):
                   try:
-                      content = p.read_text(encoding="utf-8")
+                      original = p.read_text(encoding="utf-8")
                   except Exception:
                       continue
-
-                  updated = content
+                  updated = original
                   for old, new in replacements.items():
                       updated = updated.replace(old, new)
-
-                  if updated != content:
+                  if updated != original:
                       p.write_text(updated, encoding="utf-8")
                       print(f"Updated: {p}")
           PY
